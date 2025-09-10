@@ -61,13 +61,14 @@ object HeroGame extends ZIOAppDefault {
          * В ином случае возвращаем новое состояние моба (уменьшаем зоровье и время на подготовку)
          */
 
-        val isDead = hp - damage <= 0
+        val remain = hp - damage
+        val isDead = remain <= 0
         val isLastTurn = to == 1
 
         (isDead, isLastTurn) match {
           case (true, _) => ZIO.fail(MobIsDead)
           case (false, true) => ZIO.fail(MobAttacs)
-          case _ => ZIO.succeed(Default(hp - damage, to - 1))
+          case _ => ZIO.succeed(Default(remain, to - 1))
         }
       }
     }
@@ -172,9 +173,9 @@ object HeroGame extends ZIOAppDefault {
            * You die!
            */
 
-          fightLoop(hero, foe).catchAll {
-            case e @ MobIsDead => Console.printLine("You win!").ignore *> ZIO.fail(e)
-            case e @ MobAttacs => Console.printLine("You die!").ignore *> ZIO.fail(e)
+          fightLoop(hero, foe).tapError {
+            case MobIsDead => Console.printLine("You win!").ignore
+            case MobAttacs => Console.printLine("You die!").ignore
           }
         }
       }
